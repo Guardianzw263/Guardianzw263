@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="GuardianZW trading bot interface preview and risk settings.">
+  <title>GuardianZW — Trading Bot</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #07111f;
+      color: #f4f7fb;
+      font-synthesis: none;
+      --muted: #9fb3c8;
+      --panel: #0d1a2b;
+      --line: #20334c;
+      --green: #13c879;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; padding: 28px 20px 108px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(100%, 580px); margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: .76rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.8rem, 7vw, 2.4rem); letter-spacing: -.04em; }
+    .intro { margin: 10px 0 22px; color: var(--muted); line-height: 1.55; }
+    .notice { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0; padding: 13px 14px; border: 1px solid #66532c; border-radius: 14px; background: #211c12; color: #f5d795; font-size: .9rem; line-height: 1.45; }
+    .card { margin: 14px 0; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: 0 8px 28px #0002; }
+    .field + .field { margin-top: 17px; }
+    label { display: block; color: var(--muted); font-size: .88rem; font-weight: 600; }
+    input, select { width: 100%; min-height: 50px; margin-top: 8px; padding: 12px 14px; border: 1px solid #2a405d; border-radius: 12px; outline: none; background: #081321; color: #f4f7fb; }
+    input:focus, select:focus, button:focus-visible { outline: 2px solid #54dfa0; outline-offset: 2px; }
+    .field-hint { margin: 7px 0 0; color: #8196ad; font-size: .8rem; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .status { display: flex; gap: 9px; align-items: center; margin: 17px 0; color: var(--muted); }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #8795a5; }
+    .status.running { color: #a7f2cb; }
+    .status.running .status-dot { background: var(--green); box-shadow: 0 0 12px #13c879aa; }
+    .primary, .secondary { width: 100%; min-height: 52px; padding: 14px 18px; border: 0; border-radius: 14px; color: #04140c; font-weight: 750; }
+    .primary { background: var(--green); }
+    .primary:hover { background: #24da8b; }
+    .secondary { margin-top: 8px; border: 1px solid var(--line); background: #14243a; color: #f4f7fb; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: #081321; }
+    .stat span { display: block; color: var(--muted); font-size: .83rem; }
+    .stat strong { display: block; margin-top: 8px; font-size: 1.35rem; }
+    .empty { margin: 18px 0 2px; color: var(--muted); line-height: 1.5; }
+    nav { position: fixed; z-index: 2; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px max(12px, calc((100vw - 580px) / 2)) max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #0b1727f5; backdrop-filter: blur(14px); }
+    nav button { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; border: 0; border-radius: 10px; background: transparent; color: #91a5ba; font-size: .72rem; }
+    nav button[aria-current="page"] { color: #63e3a4; background: #14283a; }
+    .toast { position: fixed; z-index: 3; right: 16px; bottom: 88px; left: 16px; width: min(520px, calc(100% - 32px)); margin: auto; padding: 13px 16px; border: 1px solid #36516d; border-radius: 12px; background: #14243a; color: #f4f7fb; text-align: center; box-shadow: 0 10px 30px #0006; }
+    .toast[hidden] { display: none; }
+
+    @media (min-width: 520px) {
+      body { padding-top: 42px; }
+      nav { padding-right: calc((100vw - 580px) / 2); padding-left: calc((100vw - 580px) / 2); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .card { animation: appear .25s ease-out both; }
+      @keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="bot" class="page active" aria-labelledby="bot-title">
+      <p class="eyebrow">GuardianZW</p>
+      <h1 id="bot-title">Trading bot</h1>
+      <p class="intro">Choose a strategy and review your settings.</p>
+      <aside class="notice" role="note">
+        <span aria-hidden="true">ⓘ</span>
+        <span>Preview only. Deriv is not connected, and this app does not place trades.</span>
+      </aside>
+      <p id="status" class="status" role="status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span>Preview stopped</span></p>
+      <div class="card">
+        <div class="field">
+          <label for="strategy">Strategy</label>
+          <select id="strategy">
+            <option>Rise / Fall</option>
+            <option>Higher / Lower</option>
+            <option>Touch / No Touch</option>
+            <option>Even / Odd</option>
+            <option>Over / Under</option>
+            <option>Matches / Differs</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="market">Market</label>
+          <select id="market">
+            <option>Volatility 10</option>
+            <option>Volatility 25</option>
+            <option>Volatility 50</option>
+            <option selected>Volatility 75</option>
+            <option>Volatility 100</option>
+            <option>Step Index</option>
+            <option>Boom 1000</option>
+            <option>Crash 1000</option>
+          </select>
+        </div>
+        <div class="field split">
+          <div>
+            <label for="stake">Stake (USD)</label>
+            <input id="stake" type="number" min="0.01" step="0.01" value="1">
+          </div>
+          <div>
+            <label for="duration">Duration (ticks)</label>
+            <input id="duration" type="number" min="1" step="1" value="5">
+          </div>
+        </div>
+      </div>
+      <button id="toggle" class="primary" type="button">Start preview</button>
+    </section>
+
+    <section id="risk" class="page" aria-labelledby="risk-title">
+      <p class="eyebrow">GuardianZW</p>
+      <h1 id="risk-title">Risk settings</h1>
+      <p class="intro">Set limits for your preview configuration.</p>
+      <form id="risk-form">
+        <div class="card">
+          <div class="field">
+            <label for="target">Daily target (USD)</label>
+            <input id="target" name="target" type="number" min="0.01" step="0.01" value="50" required>
+          </div>
+          <div class="field">
+            <label for="loss">Daily loss limit (USD)</label>
+            <input id="loss" name="loss" type="number" min="0.01" step="0.01" value="30" required>
+          </div>
+          <div class="field">
+            <label for="maxstake">Maximum stake (USD)</label>
+            <input id="maxstake" name="maxstake" type="number" min="0.01" step="0.01" value="5" required>
+          </div>
+          <div class="field split">
+            <div>
+              <label for="maxtrades">Maximum trades</label>
+              <input id="maxtrades" name="maxtrades" type="number" min="1" step="1" value="20" required>
+            </div>
+            <div>
+              <label for="cool">Cooldown (min)</label>
+              <input id="cool" name="cool" type="number" min="0" step="1" value="15" required>
+            </div>
+          </div>
+        </div>
+        <button class="primary" type="submit">Save settings</button>
+      </form>
+    </section>
+
+    <section id="history" class="page" aria-labelledby="history-title">
+      <p class="eyebrow">GuardianZW</p>
+      <h1 id="history-title">History</h1>
+      <p class="intro">Your activity summary.</p>
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><span>Today's profit</span><strong>$0.00</strong></div>
+          <div class="stat"><span>Win rate</span><strong>—</strong></div>
+        </div>
+        <p class="empty">No trades yet. History will be available when a trading connection is added.</p>
+      </div>
+    </section>
+
+    <section id="account" class="page" aria-labelledby="account-title">
+      <p class="eyebrow">GuardianZW</p>
+      <h1 id="account-title">Account</h1>
+      <p class="intro">Manage your trading connection.</p>
+      <div class="card">
+        <p class="empty">Deriv demo and real accounts are not connected in this preview.</p>
+      </div>
+      <button id="connect" class="secondary" type="button">Connect Deriv</button>
+    </section>
+  </main>
+
+  <nav aria-label="Main navigation">
+    <button type="button" data-page="bot" aria-current="page"><span aria-hidden="true">🤖</span><span>Bot</span></button>
+    <button type="button" data-page="risk"><span aria-hidden="true">🛡️</span><span>Risk</span></button>
+    <button type="button" data-page="history"><span aria-hidden="true">📊</span><span>History</span></button>
+    <button type="button" data-page="account"><span aria-hidden="true">👤</span><span>Account</span></button>
+  </nav>
+  <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+
+  <script>
+    const pages = [...document.querySelectorAll(".page")];
+    const navButtons = [...document.querySelectorAll("nav button")];
+    const status = document.querySelector("#status");
+    const statusText = status.querySelector("span:last-child");
+    const toggleButton = document.querySelector("#toggle");
+    const toast = document.querySelector("#toast");
+    let previewRunning = false;
+    let toastTimeout;
+
+    function showPage(id) {
+      pages.forEach((page) => page.classList.toggle("active", page.id === id));
+      navButtons.forEach((button) => {
+        if (button.dataset.page === id) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.hidden = false;
+      window.clearTimeout(toastTimeout);
+      toastTimeout = window.setTimeout(() => { toast.hidden = true; }, 3200);
+    }
+
+    function saveSettings(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const settings = Object.fromEntries(new FormData(form).entries());
+      try {
+        localStorage.setItem("guardian-settings", JSON.stringify(settings));
+        showToast("Settings saved on this device.");
+      } catch {
+        showToast("Could not save settings in this browser.");
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("guardian-settings") || "{}");
+        for (const [name, value] of Object.entries(saved)) {
+          const field = document.querySelector(`#risk-form [name="${name}"]`);
+          if (field && typeof value === "string") field.value = value;
+        }
+      } catch {
+        showToast("Saved settings could not be read.");
+      }
+    }
+
+    navButtons.forEach((button) => button.addEventListener("click", () => showPage(button.dataset.page)));
+    document.querySelector("#risk-form").addEventListener("submit", saveSettings);
+    toggleButton.addEventListener("click", () => {
+      const stake = document.querySelector("#stake");
+      const duration = document.querySelector("#duration");
+      if (!stake.reportValidity() || !duration.reportValidity()) return;
+      previewRunning = !previewRunning;
+      status.classList.toggle("running", previewRunning);
+      statusText.textContent = previewRunning
+        ? `Preview running · ${document.querySelector("#strategy").value} · ${document.querySelector("#market").value}`
+        : "Preview stopped";
+      toggleButton.textContent = previewRunning ? "Stop preview" : "Start preview";
+      toggleButton.setAttribute("aria-pressed", String(previewRunning));
+    });
+    document.querySelector("#connect").addEventListener("click", () => {
+      showToast("Deriv connection is not available in this preview.");
+    });
+    loadSettings();
+  </script>
+</body>
+</html>
